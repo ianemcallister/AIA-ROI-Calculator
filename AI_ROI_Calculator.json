@@ -1,0 +1,612 @@
+{
+  "name": "AI_ROI_Calculator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "AI ROI Calculator",
+        "formDescription": "Use this form to calculate the ROI of offloading your high volume, repetitive tasks from your human assistant so they be redeployed to higher value tasks that help you be better at your job.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Annualized assistant salary",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "$25-35k/yr (part time/off shore)"
+                  },
+                  {
+                    "option": "$35-45k/yr (part time/off shore)"
+                  },
+                  {
+                    "option": "$45-55k/yr"
+                  },
+                  {
+                    "option": "$55-65k/yr"
+                  },
+                  {
+                    "option": "$65-75k/yr"
+                  },
+                  {
+                    "option": "$75-85k/yr"
+                  },
+                  {
+                    "option": "$85-95k/yr"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Hours assistant works per week",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "10-20 hrs"
+                  },
+                  {
+                    "option": "20-30 hrs"
+                  },
+                  {
+                    "option": "30-40 hrs"
+                  },
+                  {
+                    "option": "40-50 hrs"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Hours assistant spends on automatable tasks per week",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "0-10 hrs"
+                  },
+                  {
+                    "option": "10-20 hrs"
+                  },
+                  {
+                    "option": "20-30 hrs"
+                  },
+                  {
+                    "option": "30-40 hrs"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your annualized salary",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "$100-150k/yr"
+                  },
+                  {
+                    "option": "$150-200k/yr"
+                  },
+                  {
+                    "option": "$200-250k/yr"
+                  },
+                  {
+                    "option": "$250-300k/yr"
+                  },
+                  {
+                    "option": "$300k+/yr"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your email (so you can save for later):",
+              "placeholder": "ian@clarityconsulting.io"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "677ce43e-9d0e-4237-8102-a73add3aab15",
+      "name": "Input",
+      "webhookId": "ec24d4ca-a058-48d3-894a-a472a9ffe8f2"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "AI Automation ROI Calculations",
+        "completionMessage": "={{ $json.textMessage }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        208
+      ],
+      "id": "70031d73-22dd-433a-89fe-ae082c49d2d3",
+      "name": "Form",
+      "webhookId": "78453140-1c08-402e-8e87-93e020ad1e18"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\n\n// Define the default dummy values\nconst defaults = {\n  \"Annualized assistant salary\": \"$25-35k/yr (part time/off shore)\",\n  \"Hours assistant works per week\": \"20-30 hrs\",\n  \"Hours assistant spends on automatable tasks per week\": \"10-20 hrs\",\n  \"Your annualized salary\": \"$150-200k/yr\",\n  \"Your email (so you can save for later):\": null,\n  \"submittedAt\": new Date().toISOString(),\n  \"formMode\": \"test\"\n};\n\n// Get input data (assuming it's JSON array like your example)\nconst input = items[0].json;\n\n// Build the result with defaults where missing/empty\nconst result = {};\nfor (const key of Object.keys(defaults)) {\n  if (input[key] && input[key].toString().trim() !== \"\") {\n    result[key] = input[key];\n  } else {\n    result[key] = defaults[key];\n  }\n}\n\n// Return as n8n item\nreturn [{ json: result }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "3a29bd21-f3df-4925-9e9b-39d33e697233",
+      "name": "Init_Flow"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\n\n// ---- Mapping tables ----\nconst assistantSalaryMap = {\n  \"$25-35k/yr (part time/off shore)\": [25, 35],\n  \"$35-45k/yr (part time/off shore)\": [35, 45],\n  \"$45-55k/yr\": [45, 55],\n  \"$55-65k/yr\": [55, 65],\n  \"$65-75k/yr\": [65, 75],\n  \"$75-85k/yr\": [75, 85],\n  \"$85-95k/yr\": [85, 95],\n};\n\nconst bossSalaryMap = {\n  \"$100-150k/yr\": [100, 150],\n  \"$150-200k/yr\": [150, 200],\n  \"$200-250k/yr\": [200, 250],\n  \"$250-300k/yr\": [250, 300],\n  \"$300k+/yr\": [300, 600],\n};\n\nconst weeklyHoursMap = {\n  \"0-10 hrs\": [0, 10],\n  \"10-20 hrs\": [10, 20],\n  \"20-30 hrs\": [20, 30],\n  \"30-40 hrs\": [30, 40],\n  \"40-50 hrs\": [40, 50],\n};\n\n// ---- Input ----\nconst input = items[0].json;\n\n// ---- Salary ranges ----\nconst assistantRange = assistantSalaryMap[input[\"Annualized assistant salary\"]].map(v => v * 1000);\nconst bossRange = bossSalaryMap[input[\"Your annualized salary\"]].map(v => v * 1000);\n\n// ---- Hours per year ranges ----\nconst assistantWeeklyHoursRange = weeklyHoursMap[input[\"Hours assistant works per week\"]];\nconst automatableWeeklyHoursRange = weeklyHoursMap[input[\"Hours assistant spends on automatable tasks per week\"]];\n\nconst weeksPerYear = 50; // assume 50 working weeks\n\nconst assistantHoursPerYearRange = assistantWeeklyHoursRange.map(h => h * weeksPerYear);\nconst automatableHoursPerYearRange = automatableWeeklyHoursRange.map(h => h * weeksPerYear);\n\n// ---- Hourly ranges (inverse so low always first) ----\nlet assistantHourlyRange = [\n  assistantRange[0] / assistantHoursPerYearRange[0],\n  assistantRange[1] / assistantHoursPerYearRange[1]\n];\n\n// ensure lowest value first\nassistantHourlyRange = [\n  Math.min(...assistantHourlyRange),\n  Math.max(...assistantHourlyRange)\n];\n\n// ---- Leverage range ----\nconst bossHourlyRange = [\n  bossRange[0] / (45 * 52),  // fixed boss hours per year\n  bossRange[1] / (45 * 52)\n];\n\nconst leverageRange = [\n  parseFloat((bossHourlyRange[0] / assistantHourlyRange[0]).toFixed(1)),\n  parseFloat((bossHourlyRange[1] / assistantHourlyRange[1]).toFixed(1))\n];\n\n// ---- Automatable cost ----\nconst automatableCostRange = [\n  parseFloat((assistantHourlyRange[0] * automatableHoursPerYearRange[0]).toFixed(2)),\n  parseFloat((assistantHourlyRange[1] * automatableHoursPerYearRange[1]).toFixed(2))\n];\n\n// ---- Redeployment value ----\nconst redeploymentValueRange = [\n  parseFloat((automatableCostRange[0] * leverageRange[0]).toFixed(2)),\n  parseFloat((automatableCostRange[1] * leverageRange[1]).toFixed(2))\n];\n\n// ---- Redeployment delta ----\nconst redeploymentDeltaRange = [\n  parseFloat((redeploymentValueRange[0] - automatableCostRange[0]).toFixed(2)),\n  parseFloat((redeploymentValueRange[1] - automatableCostRange[1]).toFixed(2))\n];\n\n// ---- Automation savings ----\nconst automationSavingsRange = [\n  parseFloat((redeploymentDeltaRange[0] * 0.25).toFixed(2)),\n  parseFloat((redeploymentDeltaRange[1] * 0.5).toFixed(2))\n];\n\n// ---- Output ----\nreturn [{\n  json: {\n    bossRange,\n    bossHourlyRange,\n    assistantRange,\n    assistantHourlyRange,\n    assistantHoursPerYearRange,\n    automatableHoursPerYearRange,\n    leverageRange,\n    automatableCostRange,\n    redeploymentValueRange,\n    redeploymentDeltaRange,\n    automationSavingsRange\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "c5eac555-1c46-41b4-b81e-a42c60661666",
+      "name": "Calculations"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d4cea9e4-181f-40ac-a93c-7096267d08d8",
+              "leftValue": "={{ $('Init_Flow').item.json[\"Your email (so you can save for later):\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        208
+      ],
+      "id": "9257f8ea-1f09-4b41-ae2a-7b268f1a8a6a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "16fKI7AMylv1AR2I6VxdHY_yJAEoZtcRnthnCh6UrDIw",
+          "mode": "list",
+          "cachedResultName": "AIA_ROI_Calc_Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/16fKI7AMylv1AR2I6VxdHY_yJAEoZtcRnthnCh6UrDIw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/16fKI7AMylv1AR2I6VxdHY_yJAEoZtcRnthnCh6UrDIw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "automationSavingsRange_low",
+              "displayName": "automationSavingsRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "automationSavingsRange_high",
+              "displayName": "automationSavingsRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bossRange_low",
+              "displayName": "bossRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bossRange_high",
+              "displayName": "bossRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bossHourlyRange_low",
+              "displayName": "bossHourlyRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bossHourlyRange_high",
+              "displayName": "bossHourlyRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assistantRange_low",
+              "displayName": "assistantRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assistantRange_high",
+              "displayName": "assistantRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assistantHourlyRange_low",
+              "displayName": "assistantHourlyRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assistantHourlyRange_high",
+              "displayName": "assistantHourlyRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assistantHoursPerYearRange_low",
+              "displayName": "assistantHoursPerYearRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assistantHoursPerYearRange_high",
+              "displayName": "assistantHoursPerYearRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "automatableHoursPerYearRange_low",
+              "displayName": "automatableHoursPerYearRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "automatableHoursPerYearRange_high",
+              "displayName": "automatableHoursPerYearRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leverageRange_low",
+              "displayName": "leverageRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leverageRange_high",
+              "displayName": "leverageRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "automatableCostRange_low",
+              "displayName": "automatableCostRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "automatableCostRange_high",
+              "displayName": "automatableCostRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "redeploymentValueRange_low",
+              "displayName": "redeploymentValueRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "redeploymentValueRange_high",
+              "displayName": "redeploymentValueRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "redeploymentDeltaRange_low",
+              "displayName": "redeploymentDeltaRange_low",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "redeploymentDeltaRange_high",
+              "displayName": "redeploymentDeltaRange_high",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        0,
+        208
+      ],
+      "id": "a02a6798-1714-451d-b111-9d4b1f13795e",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "U9Gf0S1ecOBHYMwG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\n// Input: items = array of records similar to what you sent\n// Output: flattened objects ready for Google Sheets\n\nconst timestamp = $(\"Init_Flow\").first().json.submittedAt;\nconst email = $(\"Init_Flow\").first().json[\"Your email (so you can save for later):\"];\n\nreturn items.map(item => {\n    const data = item.json;\n\n    return {\n        json: {\n            timestamp,\n            email,\n            bossRange_low: data.bossRange[0],\n            bossRange_high: data.bossRange[1],\n            bossHourlyRange_low: data.bossHourlyRange[0],\n            bossHourlyRange_high: data.bossHourlyRange[1],\n            assistantRange_low: data.assistantRange[0],\n            assistantRange_high: data.assistantRange[1],\n            assistantHourlyRange_low: data.assistantHourlyRange[0],\n            assistantHourlyRange_high: data.assistantHourlyRange[1],\n            assistantHoursPerYearRange_low: data.assistantHoursPerYearRange[0],\n            assistantHoursPerYearRange_high: data.assistantHoursPerYearRange[1],\n            automatableHoursPerYearRange_low: data.automatableHoursPerYearRange[0],\n            automatableHoursPerYearRange_high: data.automatableHoursPerYearRange[1],\n            leverageRange_low: data.leverageRange[0],\n            leverageRange_high: data.leverageRange[1],\n            automatableCostRange_low: data.automatableCostRange[0],\n            automatableCostRange_high: data.automatableCostRange[1],\n            redeploymentValueRange_low: data.redeploymentValueRange[0],\n            redeploymentValueRange_high: data.redeploymentValueRange[1],\n            redeploymentDeltaRange_low: data.redeploymentDeltaRange[0],\n            redeploymentDeltaRange_high: data.redeploymentDeltaRange[1],\n            automationSavingsRange_low: data.automationSavingsRange[0],\n            automationSavingsRange_high: data.automationSavingsRange[1],\n        }\n    };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "9c63ea96-bb91-4107-917e-0853058df0ea",
+      "name": "Flatten_Log_Records"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\n\n// Helper: format number as USD\nfunction formatUSD(value) {\n    return `$${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;\n}\n\n// Input record\nconst data = $(\"Calculations\").first().json;\n\n// --- Define templates ---\n// Use {{low}} and {{high}} placeholders\nconst textTemplate = `\nBased on the numbers you've given us and our calculations, by not leveraging AI automation you're currently leaving {{low}} to {{high}} on the table each year.\n\nIf you didn't put in your email before, go ahead and run this again (with your email this time) and we'll send you a more detailed summary.\n\nFeel free to check us out at www.clarityconsulting.io or drop us a line at ian@clarityconsulting.io. We're here to help.\n`;\n\nconst htmlTemplate = `\n<p>Based on the numbers you've given us and our calculations, by not leveraging AI automation you're currently leaving <strong>{{low}}</strong> to <strong>{{high}}</strong> on the table each year.</p>\n\n<p>Feel free to check us out at <a href=\"https://www.clarityconsulting.io\">www.clarityconsulting.io</a> or drop us a line at <a href=\"mailto:ian@clarityconsulting.io\">ian@clarityconsulting.io</a>. We're here to help.</p>\n`;\n\n// --- Replace placeholders ---\nconst replacements = {\n    \"{{low}}\": formatUSD(data.automationSavingsRange[0]),\n    \"{{high}}\": formatUSD(data.automationSavingsRange[1])\n};\n\nfunction applyTemplate(template, replacements) {\n    return template.replace(/{{low}}|{{high}}/g, matched => replacements[matched]);\n}\n\n// --- Generate outputs ---\nconst textMessage = applyTemplate(textTemplate, replacements);\nconst htmlMessage = applyTemplate(htmlTemplate, replacements);\n\nreturn [{\n    json: {\n        textMessage,\n        htmlMessage\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        208
+      ],
+      "id": "8b36ac46-efda-4b0e-bab1-51c9774b8619",
+      "name": "Format_Form_Message"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Init_Flow').item.json[\"Your email (so you can save for later):\"] }}",
+        "subject": "AI Automation Opportunity Cost",
+        "message": "={{ $('Format_Form_Message').item.json.htmlMessage }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        896,
+        96
+      ],
+      "id": "f64db513-a4c8-44db-96e2-b33054d12842",
+      "name": "Send a message",
+      "webhookId": "84c9ae7a-e66a-42d9-bb01-2c9ed4c54c5c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "O0Kx197OCOs9VaFz",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Input": {
+      "main": [
+        [
+          {
+            "node": "Init_Flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init_Flow": {
+      "main": [
+        [
+          {
+            "node": "Calculations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculations": {
+      "main": [
+        [
+          {
+            "node": "Flatten_Log_Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Format_Form_Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten_Log_Records": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format_Form_Message": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "306daeec-d7c5-4ed2-abf2-cd82386e8620",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6b06b67aed13b17d88a3562f071950fd1c5f571ccac14399910d6b9ecce25310"
+  },
+  "id": "Re51EzjA8UoOOuLs",
+  "tags": []
+}
